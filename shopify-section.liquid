@@ -1,0 +1,648 @@
+{% comment %}
+=====================================================
+SECTION SUIVI COMMANDE - LATIF
+À placer dans: sections/page-tracking.liquid
+=====================================================
+{% endcomment %}
+
+<style>
+  .tracking-container {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 20px;
+    font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  
+  .tracking-search {
+    background: #f8f9fa;
+    padding: 20px;
+    border-radius: 12px;
+    margin-bottom: 25px;
+  }
+  
+  .tracking-search-form {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  
+  .tracking-input {
+    flex: 1;
+    min-width: 200px;
+    padding: 14px 18px;
+    border: 2px solid #e0e0e0;
+    border-radius: 10px;
+    font-size: 15px;
+    outline: none;
+    transition: 0.3s;
+  }
+  
+  .tracking-input:focus {
+    border-color: #00bfa5;
+  }
+  
+  .tracking-btn {
+    padding: 14px 28px;
+    background: linear-gradient(135deg, #00bfa5, #00796b);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.3s;
+  }
+  
+  .tracking-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 20px rgba(0,191,165,0.4);
+  }
+  
+  .tracking-btn:disabled {
+    background: #ccc;
+    cursor: not-allowed;
+    transform: none;
+  }
+  
+  .tracking-loading {
+    text-align: center;
+    padding: 50px;
+    display: none;
+  }
+  
+  .tracking-spinner {
+    width: 45px;
+    height: 45px;
+    border: 4px solid #e0e0e0;
+    border-top-color: #00bfa5;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin: 0 auto 15px;
+  }
+  
+  @keyframes spin { to { transform: rotate(360deg); } }
+  
+  .tracking-error {
+    background: #ffebee;
+    color: #c62828;
+    padding: 15px 20px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+    display: none;
+  }
+  
+  .tracking-content {
+    display: none;
+  }
+  
+  .tracking-status {
+    background: linear-gradient(135deg, #00bfa5, #00796b);
+    color: white;
+    padding: 22px;
+    border-radius: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 15px;
+  }
+  
+  .tracking-status-left {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+  }
+  
+  .tracking-status-icon {
+    width: 55px;
+    height: 55px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+  }
+  
+  .tracking-status-info h2 {
+    font-size: 20px;
+    margin: 0 0 4px;
+  }
+  
+  .tracking-status-info p {
+    font-size: 13px;
+    margin: 0;
+    opacity: 0.9;
+  }
+  
+  .tracking-order-num {
+    font-size: 20px;
+    font-weight: 700;
+  }
+  
+  .tracking-grid {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 20px;
+  }
+  
+  @media (max-width: 800px) {
+    .tracking-grid { grid-template-columns: 1fr; }
+    .tracking-status { flex-direction: column; text-align: center; }
+    .tracking-status-left { flex-direction: column; }
+  }
+  
+  .tracking-card {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    overflow: hidden;
+    margin-bottom: 18px;
+  }
+  
+  .tracking-card-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid #f0f0f0;
+    font-weight: 600;
+    font-size: 15px;
+    color: #00796b;
+  }
+  
+  .tracking-card-body {
+    padding: 18px;
+  }
+  
+  #tracking-map {
+    height: 320px;
+    width: 100%;
+    border-radius: 0;
+  }
+  
+  .tracking-timeline {
+    position: relative;
+    padding-left: 28px;
+  }
+  
+  .tracking-timeline::before {
+    content: '';
+    position: absolute;
+    left: 9px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #e0e0e0;
+  }
+  
+  .tracking-timeline-item {
+    position: relative;
+    padding-bottom: 22px;
+  }
+  
+  .tracking-timeline-item:last-child {
+    padding-bottom: 0;
+  }
+  
+  .tracking-timeline-marker {
+    position: absolute;
+    left: -23px;
+    width: 20px;
+    height: 20px;
+    background: #e0e0e0;
+    border-radius: 50%;
+    border: 3px solid white;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+  }
+  
+  .tracking-timeline-marker.completed {
+    background: #4caf50;
+  }
+  
+  .tracking-timeline-marker.active {
+    background: #00bfa5;
+    animation: pulse 1.5s infinite;
+  }
+  
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(0,191,165,0.4); }
+    50% { box-shadow: 0 0 0 10px rgba(0,191,165,0); }
+  }
+  
+  .tracking-timeline-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1a1a1a;
+    margin-bottom: 2px;
+  }
+  
+  .tracking-timeline-time {
+    font-size: 12px;
+    color: #999;
+  }
+  
+  .tracking-info-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid #f5f5f5;
+    font-size: 14px;
+  }
+  
+  .tracking-info-row:last-child {
+    border-bottom: none;
+  }
+  
+  .tracking-info-label {
+    color: #666;
+  }
+  
+  .tracking-info-value {
+    font-weight: 600;
+    color: #1a1a1a;
+  }
+  
+  .tracking-driver {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  
+  .tracking-driver-avatar {
+    width: 45px;
+    height: 45px;
+    background: linear-gradient(135deg, #00bfa5, #00796b);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: 700;
+    font-size: 16px;
+  }
+  
+  .tracking-driver-info h4 {
+    font-size: 15px;
+    margin: 0 0 3px;
+  }
+  
+  .tracking-driver-info p {
+    font-size: 12px;
+    color: #ffc107;
+    margin: 0;
+  }
+  
+  .tracking-call-btn {
+    width: 42px;
+    height: 42px;
+    background: #4caf50;
+    border: none;
+    border-radius: 50%;
+    color: white;
+    font-size: 18px;
+    cursor: pointer;
+    margin-left: auto;
+    transition: 0.2s;
+  }
+  
+  .tracking-call-btn:hover {
+    transform: scale(1.1);
+  }
+</style>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<div class="tracking-container">
+  
+  <!-- Recherche -->
+  <div class="tracking-search">
+    <form class="tracking-search-form" id="trackingForm">
+      <input type="text" class="tracking-input" id="trackingInput" 
+             placeholder="Entrez votre numéro de commande (ex: CMD-2025-1234)" required>
+      <button type="submit" class="tracking-btn" id="trackingBtn">Suivre ma commande</button>
+    </form>
+  </div>
+  
+  <!-- Loading -->
+  <div class="tracking-loading" id="trackingLoading">
+    <div class="tracking-spinner"></div>
+    <p>Recherche de votre commande...</p>
+  </div>
+  
+  <!-- Error -->
+  <div class="tracking-error" id="trackingError"></div>
+  
+  <!-- Content -->
+  <div class="tracking-content" id="trackingContent">
+    
+    <!-- Status -->
+    <div class="tracking-status">
+      <div class="tracking-status-left">
+        <div class="tracking-status-icon" id="statusIcon">📦</div>
+        <div class="tracking-status-info">
+          <h2 id="statusTitle">Chargement...</h2>
+          <p id="statusDesc">-</p>
+        </div>
+      </div>
+      <div class="tracking-order-num" id="orderNum">#---</div>
+    </div>
+    
+    <div class="tracking-grid">
+      
+      <!-- Gauche -->
+      <div>
+        <!-- Map -->
+        <div class="tracking-card">
+          <div id="tracking-map"></div>
+        </div>
+        
+        <!-- Timeline -->
+        <div class="tracking-card">
+          <div class="tracking-card-header">📍 Historique</div>
+          <div class="tracking-card-body">
+            <div class="tracking-timeline" id="timeline"></div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Droite -->
+      <div>
+        <!-- Infos -->
+        <div class="tracking-card">
+          <div class="tracking-card-header">📦 Informations</div>
+          <div class="tracking-card-body" id="orderInfo"></div>
+        </div>
+        
+        <!-- Livreur -->
+        <div class="tracking-card" id="driverCard" style="display:none;">
+          <div class="tracking-card-header">🚚 Livreur</div>
+          <div class="tracking-card-body" id="driverInfo"></div>
+        </div>
+      </div>
+      
+    </div>
+  </div>
+  
+</div>
+
+<script>
+(function() {
+  // =====================================================
+  // CONFIGURATION - REMPLACEZ PAR VOTRE URL RAILWAY
+  // =====================================================
+  const API_URL = 'https://latif-tracking-api.up.railway.app';
+  
+  let map = null;
+  let driverMarker = null;
+  let destMarker = null;
+  let pollingInterval = null;
+  
+  // Elements
+  const form = document.getElementById('trackingForm');
+  const input = document.getElementById('trackingInput');
+  const btn = document.getElementById('trackingBtn');
+  const loading = document.getElementById('trackingLoading');
+  const error = document.getElementById('trackingError');
+  const content = document.getElementById('trackingContent');
+  
+  // Récupérer le numéro depuis l'URL
+  const urlParams = new URLSearchParams(window.location.search);
+  const orderFromUrl = urlParams.get('order') || urlParams.get('commande');
+  if (orderFromUrl) {
+    input.value = orderFromUrl;
+    setTimeout(() => form.dispatchEvent(new Event('submit')), 500);
+  }
+  
+  // Soumission du formulaire
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const orderNumber = input.value.trim();
+    if (!orderNumber) return;
+    
+    showLoading(true);
+    hideError();
+    
+    try {
+      const response = await fetch(`${API_URL}/api/tracking/${encodeURIComponent(orderNumber)}`);
+      
+      if (!response.ok) {
+        throw new Error('Commande introuvable. Vérifiez le numéro.');
+      }
+      
+      const data = await response.json();
+      displayTracking(data);
+      
+      // Mettre à jour l'URL
+      const newUrl = new URL(window.location);
+      newUrl.searchParams.set('order', orderNumber);
+      window.history.replaceState({}, '', newUrl);
+      
+    } catch (err) {
+      showError(err.message);
+    } finally {
+      showLoading(false);
+    }
+  });
+  
+  function showLoading(show) {
+    loading.style.display = show ? 'block' : 'none';
+    btn.disabled = show;
+  }
+  
+  function showError(msg) {
+    error.textContent = msg;
+    error.style.display = 'block';
+    content.style.display = 'none';
+  }
+  
+  function hideError() {
+    error.style.display = 'none';
+  }
+  
+  function displayTracking(data) {
+    content.style.display = 'block';
+    
+    // Status config
+    const statusConfig = {
+      'pending': { icon: '⏳', title: 'En attente', desc: 'Commande en cours de traitement' },
+      'confirmed': { icon: '✅', title: 'Confirmée', desc: 'Commande confirmée' },
+      'preparing': { icon: '📦', title: 'En préparation', desc: 'Votre colis est préparé' },
+      'shipped': { icon: '🚛', title: 'Expédiée', desc: 'Pris en charge par le transporteur' },
+      'in_transit': { icon: '🚚', title: 'En transit', desc: 'En cours d\'acheminement' },
+      'out_for_delivery': { icon: '🚚', title: 'En livraison', desc: 'Le livreur est en route !' },
+      'delivered': { icon: '✅', title: 'Livré', desc: 'Colis remis avec succès' },
+      'failed': { icon: '❌', title: 'Échec', desc: 'Livraison échouée' }
+    };
+    
+    const status = statusConfig[data.status] || statusConfig['pending'];
+    document.getElementById('statusIcon').textContent = status.icon;
+    document.getElementById('statusTitle').textContent = status.title;
+    document.getElementById('statusDesc').textContent = status.desc;
+    document.getElementById('orderNum').textContent = '#' + data.order_number;
+    
+    // Order info
+    document.getElementById('orderInfo').innerHTML = `
+      <div class="tracking-info-row">
+        <span class="tracking-info-label">Destinataire</span>
+        <span class="tracking-info-value">${data.customer_name || '-'}</span>
+      </div>
+      <div class="tracking-info-row">
+        <span class="tracking-info-label">Adresse</span>
+        <span class="tracking-info-value">${data.delivery_address || '-'}</span>
+      </div>
+      <div class="tracking-info-row">
+        <span class="tracking-info-label">Transporteur</span>
+        <span class="tracking-info-value">${data.carrier || 'Standard'}</span>
+      </div>
+      <div class="tracking-info-row">
+        <span class="tracking-info-label">N° Suivi</span>
+        <span class="tracking-info-value">${data.tracking_number || '-'}</span>
+      </div>
+      <div class="tracking-info-row">
+        <span class="tracking-info-label">Livraison prévue</span>
+        <span class="tracking-info-value">${formatDate(data.estimated_delivery)}</span>
+      </div>
+    `;
+    
+    // Driver
+    if (data.driver && ['out_for_delivery', 'in_transit'].includes(data.status)) {
+      document.getElementById('driverCard').style.display = 'block';
+      const initials = data.driver.name.split(' ').map(n => n[0]).join('').toUpperCase();
+      document.getElementById('driverInfo').innerHTML = `
+        <div class="tracking-driver">
+          <div class="tracking-driver-avatar">${initials}</div>
+          <div class="tracking-driver-info">
+            <h4>${data.driver.name}</h4>
+            <p>★★★★★ 4.9</p>
+          </div>
+          <a href="tel:${data.driver.phone}" class="tracking-call-btn">📞</a>
+        </div>
+      `;
+    } else {
+      document.getElementById('driverCard').style.display = 'none';
+    }
+    
+    // Timeline
+    displayTimeline(data.events || []);
+    
+    // Map
+    if (data.destination_coords) {
+      initMap(data);
+      
+      if (data.status === 'out_for_delivery') {
+        startPolling(data.order_id);
+      }
+    }
+  }
+  
+  function displayTimeline(events) {
+    const timeline = document.getElementById('timeline');
+    timeline.innerHTML = '';
+    
+    events.forEach((event, i) => {
+      const isCompleted = event.completed;
+      const isActive = !event.completed && i === events.findIndex(e => !e.completed);
+      
+      timeline.innerHTML += `
+        <div class="tracking-timeline-item">
+          <div class="tracking-timeline-marker ${isCompleted ? 'completed' : ''} ${isActive ? 'active' : ''}"></div>
+          <div class="tracking-timeline-title">${event.title}</div>
+          <div class="tracking-timeline-time">${event.timestamp ? formatDateTime(event.timestamp) : 'En attente'}</div>
+        </div>
+      `;
+    });
+  }
+  
+  function initMap(data) {
+    if (!map) {
+      map = L.map('tracking-map').setView(data.destination_coords, 14);
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png').addTo(map);
+    }
+    
+    // Destination
+    if (destMarker) map.removeLayer(destMarker);
+    destMarker = L.marker(data.destination_coords, {
+      icon: L.divIcon({
+        html: '<div style="background:#ff5252;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:white;border:3px solid white;box-shadow:0 3px 8px rgba(0,0,0,0.3);font-size:16px;">🏠</div>',
+        iconSize: [32, 32],
+        iconAnchor: [16, 16]
+      })
+    }).addTo(map);
+    
+    // Driver
+    if (data.driver_coords) {
+      updateDriverPosition(data.driver_coords);
+    }
+    
+    map.setView(data.destination_coords, 14);
+  }
+  
+  function updateDriverPosition(coords) {
+    if (!map) return;
+    
+    if (driverMarker) {
+      driverMarker.setLatLng(coords);
+    } else {
+      driverMarker = L.marker(coords, {
+        icon: L.divIcon({
+          html: '<div style="background:#00bfa5;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:white;border:3px solid white;box-shadow:0 3px 8px rgba(0,0,0,0.3);font-size:18px;">🚚</div>',
+          iconSize: [38, 38],
+          iconAnchor: [19, 19]
+        })
+      }).addTo(map);
+    }
+  }
+  
+  function startPolling(orderId) {
+    if (pollingInterval) clearInterval(pollingInterval);
+    
+    pollingInterval = setInterval(async () => {
+      try {
+        const res = await fetch(`${API_URL}/api/tracking/${orderId}/location`);
+        if (res.ok) {
+          const loc = await res.json();
+          if (loc.coords) {
+            updateDriverPosition(loc.coords);
+          }
+        }
+      } catch (e) {}
+    }, 30000);
+  }
+  
+  function formatDate(str) {
+    if (!str) return '-';
+    return new Date(str).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+  
+  function formatDateTime(str) {
+    if (!str) return '-';
+    const d = new Date(str);
+    return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' • ' + 
+           d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  }
+  
+  // Cleanup
+  window.addEventListener('beforeunload', () => {
+    if (pollingInterval) clearInterval(pollingInterval);
+  });
+})();
+</script>
+
+{% schema %}
+{
+  "name": "Suivi Commande",
+  "settings": [
+    {
+      "type": "text",
+      "id": "api_url",
+      "label": "URL de l'API",
+      "default": "https://latif-tracking-api.up.railway.app"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Suivi Commande"
+    }
+  ]
+}
+{% endschema %}
